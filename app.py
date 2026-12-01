@@ -67,12 +67,12 @@ def fuzzy_ac_controller(temp, hum):
     # note: gabungkan ketiga area terpotong menggunakan operator MAX
     aggregated = np.maximum(clip_slow, np.maximum(clip_med, clip_fast))
 
-    # note: hitung centroid (Center of Gravity) dengan integrasi numerik trapesium
-    area = np.trapz(aggregated, y_grid)
+    # note: hitung centroid (Center of Gravity) dengan integrasi numerik trapesium (NumPy 2.0+)
+    area = np.trapezoid(aggregated, y_grid)
     if area == 0:
         centroid = 0.0
     else:
-        centroid = np.trapz(aggregated * y_grid, y_grid) / area
+        centroid = np.trapezoid(aggregated * y_grid, y_grid) / area
 
     details = {
         "temp_mf": (t_low, t_med, t_high),
