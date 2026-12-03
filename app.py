@@ -82,7 +82,7 @@ def fuzzy_ac_controller(temp, hum):
 # 3. ANTARMUKA STREAMLIT (UI)
 # note: layout diubah ke "wide" agar 2 grafik IMF bisa tampil berdampingan dengan lega
 st.set_page_config(page_title="Fuzzy Logic AC Fan Speed", layout="wide")
-st.title("❄️ Fuzzy Logic Controller: AC Fan Speed")
+st.title("Fuzzy Logic Controller: AC Fan Speed")
 st.write("Menentukan kecepatan kipas AC (Mamdani Max-Min & Centroid) berdasarkan Temperature dan Humidity.")
 
 # note: sidebar untuk input user (default diset ke nilai soal HW#1: 32.9°C dan 64%)
