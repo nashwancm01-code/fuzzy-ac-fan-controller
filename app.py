@@ -2,10 +2,7 @@ import streamlit as st
 import numpy as np
 import matplotlib.pyplot as plt
 
-# ==========================================
 # 1. FUNGSI KEANGGOTAAN (MEMBERSHIP FUNCTIONS)
-# ==========================================
-
 # note: fungsi segitiga (triangular) umum untuk domain [a, b, c]
 def trimf(x, a, b, c):
     return np.maximum(0, np.minimum((x - a) / (b - a), (c - x) / (c - b)))
@@ -18,9 +15,7 @@ def left_shoulder(x, a, b):
 def right_shoulder(x, a, b):
     return np.clip((x - a) / (b - a), 0, 1)
 
-# ==========================================
 # 2. LOGIKA FUZZY MAMDANI (MAX-MIN + CENTROID)
-# ==========================================
 def fuzzy_ac_controller(temp, hum):
     # --- STEP 1: FUZZIFICATION ---
     # note: hitung derajat keanggotaan input Temperature
@@ -84,9 +79,7 @@ def fuzzy_ac_controller(temp, hum):
     }
     return centroid, details
 
-# ==========================================
 # 3. ANTARMUKA STREAMLIT (UI)
-# ==========================================
 # note: layout diubah ke "wide" agar 2 grafik IMF bisa tampil berdampingan dengan lega
 st.set_page_config(page_title="Fuzzy Logic AC Fan Speed", layout="wide")
 st.title("❄️ Fuzzy Logic Controller: AC Fan Speed")
@@ -121,9 +114,7 @@ with col2:
 
 st.divider()
 
-# ==========================================
 # 4. GRAFIK IMF (INPUT MEMBERSHIP FUNCTION)
-# ==========================================
 st.subheader("3. Grafik Input Membership Function (IMF)")
 imf_col1, imf_col2 = st.columns(2)
 
@@ -183,9 +174,7 @@ with imf_col2:
     ax_h.legend(loc='upper right', fontsize=8)
     st.pyplot(fig_h)
 
-# ==========================================
 # 5. GRAFIK AGREGASI & DEFUZZIFIKASI (CENTROID)
-# ==========================================
 st.subheader("4. Grafik Agregasi & Defuzzifikasi (Centroid)")
 fig, ax = plt.subplots(figsize=(10, 4))
 y_grid = res["y_grid"]
