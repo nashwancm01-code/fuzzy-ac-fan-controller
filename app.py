@@ -87,7 +87,8 @@ def fuzzy_ac_controller(temp, hum):
 # ==========================================
 # 3. ANTARMUKA STREAMLIT (UI)
 # ==========================================
-st.set_page_config(page_title="Fuzzy Logic AC Fan Speed", layout="centered")
+# note: layout diubah ke "wide" agar 2 grafik IMF bisa tampil berdampingan dengan lega
+st.set_page_config(page_title="Fuzzy Logic AC Fan Speed", layout="wide")
 st.title("❄️ Fuzzy Logic Controller: AC Fan Speed")
 st.write("Menentukan kecepatan kipas AC (Mamdani Max-Min & Centroid) berdasarkan Temperature dan Humidity.")
 
@@ -98,6 +99,9 @@ hum_input  = st.sidebar.slider("Humidity (%)", 0.0, 100.0, 64.0, 0.5)
 
 # note: jalankan perhitungan fuzzy
 fan_speed, res = fuzzy_ac_controller(temp_input, hum_input)
+t_l, t_m, t_h = res["temp_mf"]
+h_l, h_m, h_h = res["hum_mf"]
+a_s, a_m, a_f = res["alphas"]
 
 # note: tampilkan hasil utama
 st.metric(label="Output Fan Speed (Y)", value=f"{fan_speed:.4f}")
@@ -106,21 +110,84 @@ st.metric(label="Output Fan Speed (Y)", value=f"{fan_speed:.4f}")
 col1, col2 = st.columns(2)
 with col1:
     st.subheader("1. Fuzzification")
-    t_l, t_m, t_h = res["temp_mf"]
-    h_l, h_m, h_h = res["hum_mf"]
     st.write(f"**Temperature ({temp_input}°C):** Low={t_l:.2f}, Med={t_m:.2f}, High={t_h:.2f}")
     st.write(f"**Humidity ({hum_input}%):** Low={h_l:.2f}, Med={h_m:.2f}, High={h_h:.2f}")
 
 with col2:
     st.subheader("2. Hasil Agregasi (Alpha)")
-    a_s, a_m, a_f = res["alphas"]
     st.write(f"**FS_Slow:** {a_s:.2f}")
     st.write(f"**FS_Medium:** {a_m:.2f}")
     st.write(f"**FS_Fast:** {a_f:.2f}")
 
-# note: visualisasi grafik agregasi dan titik centroid
-st.subheader("3. Grafik Agregasi & Defuzzifikasi (Centroid)")
-fig, ax = plt.subplots(figsize=(8, 4))
+st.divider()
+
+# ==========================================
+# 4. GRAFIK IMF (INPUT MEMBERSHIP FUNCTION)
+# ==========================================
+st.subheader("3. Grafik Input Membership Function (IMF)")
+imf_col1, imf_col2 = st.columns(2)
+
+# --- GRAFIK IMF TEMPERATURE ---
+with imf_col1:
+    fig_t, ax_t = plt.subplots(figsize=(6, 3.5))
+    t_grid = np.linspace(0, 50, 501)
+
+    ax_t.plot(t_grid, left_shoulder(t_grid, 10, 20), label='T_Low', color='tab:blue')
+    ax_t.plot(t_grid, trimf(t_grid, 15, 25, 35), label='T_Medium', color='tab:orange')
+    ax_t.plot(t_grid, right_shoulder(t_grid, 30, 40), label='T_High', color='tab:green')
+
+    # note: garis vertikal penanda posisi input suhu saat ini
+    ax_t.axvline(temp_input, color='red', linestyle='--', linewidth=1.5, label=f'Input = {temp_input}°C')
+
+    # note: tandai titik potong yang aktif (> 0) dengan titik merah
+    for val, name in [(t_l, 'Low'), (t_m, 'Med'), (t_h, 'High')]:
+        if val > 0:
+            ax_t.scatter([temp_input], [val], color='red', zorder=5)
+            ax_t.annotate(f"{name}: {val:.2f}", (temp_input, val),
+                          textcoords="offset points", xytext=(8, 4), fontsize=9, fontweight='bold')
+
+    ax_t.set_title("IMF Temperature")
+    ax_t.set_xlim(0, 50)
+    ax_t.set_ylim(0, 1.1)
+    ax_t.set_xlabel("Temperature (°C)")
+    ax_t.set_ylabel("Membership Value (μ)")
+    ax_t.grid(True, linestyle=':', alpha=0.6)
+    ax_t.legend(loc='upper right', fontsize=8)
+    st.pyplot(fig_t)
+
+# --- GRAFIK IMF HUMIDITY ---
+with imf_col2:
+    fig_h, ax_h = plt.subplots(figsize=(6, 3.5))
+    h_grid = np.linspace(0, 100, 501)
+
+    ax_h.plot(h_grid, left_shoulder(h_grid, 20, 40), label='H_Low', color='tab:blue')
+    ax_h.plot(h_grid, trimf(h_grid, 30, 50, 70), label='H_Medium', color='tab:orange')
+    ax_h.plot(h_grid, right_shoulder(h_grid, 60, 80), label='H_High', color='tab:green')
+
+    # note: garis vertikal penanda posisi input kelembapan saat ini
+    ax_h.axvline(hum_input, color='red', linestyle='--', linewidth=1.5, label=f'Input = {hum_input}%')
+
+    # note: tandai titik potong yang aktif (> 0) dengan titik merah
+    for val, name in [(h_l, 'Low'), (h_m, 'Med'), (h_h, 'High')]:
+        if val > 0:
+            ax_h.scatter([hum_input], [val], color='red', zorder=5)
+            ax_h.annotate(f"{name}: {val:.2f}", (hum_input, val),
+                          textcoords="offset points", xytext=(8, 4), fontsize=9, fontweight='bold')
+
+    ax_h.set_title("IMF Humidity")
+    ax_h.set_xlim(0, 100)
+    ax_h.set_ylim(0, 1.1)
+    ax_h.set_xlabel("Humidity (%)")
+    ax_h.set_ylabel("Membership Value (μ)")
+    ax_h.grid(True, linestyle=':', alpha=0.6)
+    ax_h.legend(loc='upper right', fontsize=8)
+    st.pyplot(fig_h)
+
+# ==========================================
+# 5. GRAFIK AGREGASI & DEFUZZIFIKASI (CENTROID)
+# ==========================================
+st.subheader("4. Grafik Agregasi & Defuzzifikasi (Centroid)")
+fig, ax = plt.subplots(figsize=(10, 4))
 y_grid = res["y_grid"]
 mf_s, mf_m, mf_f = res["omf"]
 
